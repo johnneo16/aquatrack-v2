@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AquaTrack — Alerts</title>
+  <link rel="icon" href="favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+  <div class="app-shell">
+
+    <header class="navbar">
+      <div class="navbar-brand">
+        <div class="navbar-brand-icon"><i data-lucide="droplets"></i></div>
+        <span>AquaTrack</span>
+      </div>
+      <div class="navbar-center">
+        <div class="system-status">
+          <span class="status-dot"></span>
+          <span id="system-status-text">Connecting…</span>
+        </div>
+      </div>
+      <div class="navbar-right">
+        <div class="live-badge"><span class="dot"></span>LIVE</div>
+        <div class="live-clock" id="live-clock">--:--:--</div>
+      </div>
+    </header>
+
+    <nav class="sidebar">
+      <span class="sidebar-section-label">Navigation</span>
+      <a class="nav-item" href="index.html" data-page="index.html">
+        <i data-lucide="layout-dashboard" class="nav-icon"></i>
+        <span>Dashboard</span>
+      </a>
+      <a class="nav-item" href="monitor.html" data-page="monitor.html">
+        <i data-lucide="activity" class="nav-icon"></i>
+        <span>Monitor</span>
+      </a>
+      <a class="nav-item" href="alerts.html" data-page="alerts.html">
+        <i data-lucide="bell" class="nav-icon"></i>
+        <span>Alerts</span>
+        <span class="nav-badge hidden" id="alert-badge">0</span>
+      </a>
+      <div class="sidebar-divider"></div>
+      <span class="sidebar-section-label">Nodes</span>
+      <div id="sidebar-nodes" role="list"></div>
+    </nav>
+
+    <main class="main-content">
+      <h1 class="page-title">Alerts</h1>
+
+      <!-- Summary Cards -->
+      <div class="alerts-summary">
+        <div class="alert-summary-card">
+          <div class="alert-summary-icon critical">
+            <i data-lucide="alert-octagon"></i>
+          </div>
+          <div>
+            <div class="alert-summary-count critical" id="count-critical">0</div>
+            <div class="alert-summary-label">Critical</div>
+          </div>
+        </div>
+        <div class="alert-summary-card">
+          <div class="alert-summary-icon warning">
+            <i data-lucide="alert-triangle"></i>
+          </div>
+          <div>
+            <div class="alert-summary-count warning" id="count-warning">0</div>
+            <div class="alert-summary-label">Warnings</div>
+          </div>
+        </div>
+        <div class="alert-summary-card">
+          <div class="alert-summary-icon resolved">
+            <i data-lucide="check-circle-2"></i>
+          </div>
+          <div>
+            <div class="alert-summary-count resolved" id="count-resolved">0</div>
+            <div class="alert-summary-label">Resolved</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div class="alerts-header">
+        <button class="filter-chip active" data-filter="all">All</button>
+        <button class="filter-chip critical" data-filter="critical">Critical</button>
+        <button class="filter-chip warning" data-filter="warning">Warning</button>
+        <button class="filter-chip resolved" data-filter="resolved">Resolved</button>
+      </div>
+
+      <!-- Alert List -->
+      <div class="alerts-list" id="alerts-list">
+        <div class="empty-state">
+          <div class="icon"><i data-lucide="bell-ring" style="width:32px;height:32px;color:var(--t2)"></i></div>
+          <div class="msg">Waiting for data…</div>
+        </div>
+      </div>
+    </main>
+
+  </div>
+
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script type="module" src="js/alerts.js"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</body>
+</html>
