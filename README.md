@@ -1,123 +1,107 @@
-# AquaTrack v2
+# AquaTrack
 
-Real-time water distribution network monitoring dashboard. Simulates eight tanks across a residential society (main supplier + six towers + a clubhouse), streams live sensor readings over WebSockets, fires graded alerts, dispatches a tanker request when a tank stays critical, and visualises the whole topology as an interactive force-directed graph.
+AquaTrack tells a housing society which building will run out of water first, how long it has, and why. If the time is short, you can send a tanker and see straight away how much time it buys.
 
-This is v2 of my final-year project, rebuilt from scratch with no AWS dependency and a portfolio-grade frontend.
+![The overview: Tower C runs dry in 3 h 10 min, with the site drawing, forecast and ranking](docs/overview.jpg)
 
-## Highlights
+This is a rebuild of my final-year project. The original depended on AWS. This version runs on a laptop with no cloud account. The readings are simulated, there are no physical sensors behind it.
 
-- **Live simulation** — 8 tanks (1 supplier + 6 towers + clubhouse) wired together by a 7-pipe distribution graph. Sinusoidal daily demand, Gaussian noise, and a scenario engine (demand surges, supply drops, leaks, refills) that produces real shortages.
-- **Tanker dispatch alerts** — when a tank stays critical for ~25s, the system fires a distinct `tanker_request` alert recommending extra water supply, and auto-resolves once the node recovers.
-- **Force-directed topology** — D3 force simulation with drag-and-drop. Each node type has its own symbol: a domed water tower for the supplier, apartment blocks (with rooftop tanks!) for towers, a pavilion for the clubhouse. Water-level fills rise inside each container so the tank state is legible at a glance.
-- **Per-node monitor** — clean semicircle SVG gauge, ECharts time-series chart with smooth lines, dual axes, gradient area fills, and a dataZoom slider, plus a live data table.
-- **Alerts feed** — three severity tiers, filter chips, distinct visual treatment for tanker-dispatch alerts, summary counts.
-- **Accessibility** — WCAG AA contrast, `:focus-visible` rings, `prefers-reduced-motion` and `prefers-contrast` support, ARIA landmarks.
+## What it does
 
-## Tech Stack
+- **Forecasts the shortage.** Each tank is projected 24 hours ahead using the hour-by-hour pattern of use, so an evening peak counts for more than a quiet night.
+- **Names the cause.** A stuck valve, a weak pump, a leak, heavy use or a cut in the city supply. If the fault is upstream, the alert points there and not at the tank that happens to be low.
+- **Lets you act.** Send or cancel a tanker. The chart shows the forecast with it and without it.
+- **Deals with the city.** See when the municipality cuts the supply and how long storage lasts, ask for extra water, and check how much really arrived.
+- **Checks the bills.** Each bill is set against the site's own meter, with the expected cost of this month, a share for each building and a letter to query a wrong bill.
+- **Keeps a record.** Each alert has a timeline: opened, worsened, tanker sent, delivered, recovered.
 
-| Layer | What | Why |
-|------|------|-----|
-| Backend | Node.js + Express + `ws` | Tiny, dependency-light, runs locally |
-| Simulator | Pure JS, no external services | Deterministic-ish, easy to test |
-| Frontend | Vanilla JS ES modules — **no framework** | Lean, fast, easy to read |
-| Topology graph | D3 v7 (force simulation + drag) | Interactive, animated |
-| Time-series charts | ECharts v5 | Built-in dataZoom, smooth animation |
-| Icons | Lucide | Real icon library, not emoji |
-| Fonts | Rajdhani + Source Code Pro | Industrial display + monospace |
+There is also a page to book a setup visit, with the sensors and controllers a real site would need, counted by the number of buildings. It is a demo: the form sends and saves nothing, and the app does not read real sensors yet.
 
-## Architecture
+The site drawing is live. Water stands at its real level in each tank, pipes thicken with flow, and a failed pump or valve turns red. Each carries a tag such as P2 or V3, and the list below the drawing says where it is and what to check first. Buildings can be dragged along the ground, or moved with the arrow keys, and their pipes follow.
 
-```
-┌────────────────────┐         WebSocket            ┌────────────────────┐
-│  Node.js server    │ ◄──────────────────────────► │  Browser client    │
-│                    │                              │                    │
-│  simulator.js      │    init: { nodes, history,   │  dashboard.js      │
-│   ├─ tick() every  │           config, pipes,     │  monitor.js        │
-│   │  5 seconds     │           alerts }           │  alerts.js         │
-│   ├─ scenario      │                              │  shared.js         │
-│   │  engine        │    update: { nodes, pipes,   │                    │
-│   └─ alert engine  │             alerts, events } │                    │
-│                    │                              │                    │
-│  server.js (Express + ws)                         │  D3, ECharts CDN   │
-└────────────────────┘                              └────────────────────┘
-```
+| Tank | Alerts |
+|---|---|
+| ![Level, forecast and readings for one tank](docs/tank.jpg) | ![An open alert with its timeline](docs/alerts.jpg) |
 
-- The simulator owns all state. Levels, history, alerts, and active scenario events live in a single in-memory `state` object.
-- Every 5 s the server calls `sim.tick()`, broadcasts the update, and clients append it to their local history buffers (capped at 120 entries).
-- On WebSocket connect, the client receives a snapshot of *everything* (`init`), so a refresh feels instant.
+| City supply | Bills |
+|---|---|
+| ![Flow from the city, a request for extra water and past requests](docs/supply.jpg) | ![City bills against the meter, and the share of each building](docs/bills.jpg) |
 
-## Running it
+## Run it
+
+Needs Node 20.9 or later.
 
 ```bash
 npm install
-npm start           # http://localhost:3000
-npm run dev         # hot-reload via nodemon
-npm test            # run the Node test runner over test/
+npm run dev
 ```
 
-Requires Node 18+ (uses the built-in `node:test` runner).
-
-Pages:
-- `/` — network overview (KPI cards + topology + node status)
-- `/monitor.html` — per-node gauge, time-series, and data table
-- `/alerts.html` — alert feed with filter chips
-
-You can deep-link a specific node with `?node=zone_a`.
-
-## Project structure
-
-```
-.
-├── server.js              # Express + WebSocket server, broadcasts ticks
-├── simulator.js           # State, tick(), scenario engine, alert engine
-├── test/
-│   └── simulator.test.js  # 13 unit tests (node:test runner)
-├── public/
-│   ├── index.html         # Dashboard
-│   ├── monitor.html       # Per-node monitor
-│   ├── alerts.html        # Alert feed
-│   ├── css/main.css       # "Grid Zero" design system
-│   └── js/
-│       ├── shared.js      # AquaSocket, sidebar builder, utilities
-│       ├── dashboard.js   # D3 force graph + KPI logic
-│       ├── monitor.js     # Gauge + ECharts chart + table
-│       └── alerts.js      # Alert rendering + filters
-└── package.json
-```
-
-## Simulator design
-
-The interesting parts:
-
-- **Cascading shortage** — consumers refill from the supplier proportional to supplier health (`inflow = base * supplierHealth`). When the supplier itself drops, every downstream tank starves at once — exactly what you'd see in a real network.
-- **Scenario events** — weighted random pool of demand surges, supply interruptions, leaks, and refills. Each event lasts a random number of ticks and modifies both drift and flow on a single node.
-- **Tanker request streak** — a sustained-critical detector keyed off `criticalStreak[nodeId]`. Once a node has been critical for 5 consecutive ticks (~25 s), a `tanker_request` alert fires, distinct from the underlying `level` alert. The request auto-resolves when the node returns to normal.
-- **Backfilled prewarm** — `prewarm(120)` runs 120 ticks with synthetic timestamps spaced 5 s apart, so a fresh client sees 10 minutes of believable history on first connect.
-
-## Testing
+Then open http://localhost:3000. The demo opens at 18:20 with a day of history and the valve at Tower C stuck nearly shut, an hour after the city cut its supply. One simulated minute passes each second.
 
 ```bash
+npm run build && npm start   # production
 npm test
+npm run typecheck
 ```
 
-Covers (via `node:test`):
-- Config / topology shape — 8 nodes, every zone reachable from supplier
-- `tick()` correctness — status enum, level bounds, no NaNs
-- `forcedTs` and prewarm backfill — timestamps spaced 5 s apart
-- Alert engine — de-duplication, tanker_request shape, no orphan severities
-- History cap — never grows past 120 entries
-- Numeric safety after extended runs — levels stay in [2, 98]
+## How the simulation works
 
-## Design notes
+Water only moves, it is never made up. In every tank, each minute:
 
-The visual language is called "Grid Zero":
-- Near-black background (`#080808`) with a faint engineering-grid texture
-- Safety-orange (`#ff6600`) as the single dominant accent
-- Sharp 4 px corners, solid borders
-- Rajdhani for UI text, Source Code Pro for numerics
-- Status colour traffic-lights the whole UI (rings on nodes, fill rectangles inside building shapes, badges, sidebar pips)
+```
+change in volume = inflow - use - leaks + tanker deliveries
+```
 
-Each topology icon is an intentional silhouette rather than a primitive — the supplier reads as a municipal reservoir, towers read as apartments, the clubhouse reads as a pavilion. The level fill rises inside each container, animating on every tick.
+- **Network.** The city fills the main supply, which feeds Towers A, B and D. Tower B feeds C and F, D feeds E, and F feeds the Clubhouse. A fault at B is felt by everything after it.
+- **Limits.** Each pipe has a capacity and each tank has an inlet valve that closes at 95%. When there is too little to go round, what is available is shared in proportion to what was asked for.
+- **Use.** Peaks at 07:30, 13:00 and 19:30, scaled to each building's daily use.
+- **Extra water.** The simulated city accepts a request after an hour, and an hour later adds up to 10 kL/h at the city valve until the amount has arrived. The forecast counts it from the moment it is accepted.
+- **Bills.** Use is metered from the flows. Prices are examples in rupees, set at the top of `lib/bills.ts`. Past months are made up. Nothing is sent to a real municipality and nothing is paid.
+- **Faults.** Weak pumps, stuck valves, surges, leaks and supply cuts arrive at random. A seed replays the same week exactly.
+- **Forecast.** The same function that advances the live site is run 24 hours ahead. It assumes current faults continue, so it is a "if nothing changes" forecast.
+
+An alert opens at 12 hours of water left, turns critical at 6, and closes above 15. The gap stops it flickering open and shut.
+
+## Tests
+
+The tests force the failures and don't wait for them to happen by chance: a fully stuck valve, an empty main supply, a tanker into a nearly full tank, a second tanker to the same tank. One checks that every tank's change in volume matches its flows. Another runs the forecast, then lets time pass to see whether the tank really does run dry when predicted. The live feed, the tanker routes and the drag layout are covered too.
+
+## How it is built
+
+Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 and Motion.
+
+```
+app/
+  page.tsx, tanks/, alerts/,      Pages
+  supply/, bills/, setup/
+  api/live                        Live feed
+  api/tankers/[id]                PUT sends a tanker, DELETE cancels it
+  api/requests                    POST asks the city for extra water
+components/
+  site-provider.tsx               Holds the live state for every page
+  site-drawing.tsx                The draggable site drawing
+  level-chart.tsx                 Level, forecast and scrubbing
+  ui/                             Button, card, segmented control
+lib/
+  simulator.ts                    Water balance, faults, forecast, alerts, tankers
+  machines.ts                     Pumps and valves, and where they are
+  bills.ts                        Prices, past bills and this month's cost
+  site.ts                         The one running site and its subscribers
+test/
+```
+
+- **First paint is real.** The server renders the current levels into the page, so there is no loading state.
+- **One live connection.** The feed uses server-sent events, held open in the root layout while you move between pages. Each event carries a cursor. After a dropped connection the browser sends it back and gets only the readings it missed.
+- **Dragging skips React.** Building positions are Motion values, so a drag moves the building and re-routes its pipes without rendering components.
+- **Colours are design tokens** with shadcn/ui names, so components from 21st.dev fit the palette as they are.
+
+### Hosting
+
+The site lives in the memory of one Node process, so host it somewhere that keeps one running: a small server, a container, Railway, Render or Fly. On serverless hosts such as Vercel, each instance would run a separate site and visitors would see different levels. That would need the state moved to a shared store. A restart begins the demo again.
+
+## Credits
+
+The alert timeline is adapted from [Incident Status Timeline](https://21st.dev/@cnippet-dev/components/incident-status-timeline) and the chart's scrubbing from [Line Chart](https://21st.dev/@kuratlielia/components/line-chart), both on 21st.dev. Icons are from [Lucide](https://lucide.dev) and the typeface is IBM Plex Sans.
 
 ## License
 
