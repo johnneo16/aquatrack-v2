@@ -10,3 +10,14 @@ npm-debug.log*
 coverage/
 dist/
 build/
+
+# BMad working files
+_bmad/
+_bmad-output/
+
+# Next.js
+.next/
+next-env.d.ts
+*.tsbuildinfo
+# Written by `next dev`
+AGENTS.md
